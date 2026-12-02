@@ -3,12 +3,17 @@ import type { NextRequest } from "next/server";
 import { GET, POST } from "./route";
 import { createSessionToken } from "@/lib/session";
 
-function requestWithCookie(token?: string) {
+function requestWithCookie(token?: string, body = "") {
   return {
     cookies: {
       get: (name: string) => (name === "dashboard_session" && token !== undefined ? { value: token } : undefined),
     },
+    text: async () => body,
   } as unknown as NextRequest;
+}
+
+async function loggedIn(body?: string) {
+  return requestWithCookie(await createSessionToken("secret"), body);
 }
 
 const fetchMock = vi.fn();
@@ -68,5 +73,54 @@ describe("backup-trigger route", () => {
     fetchMock.mockRejectedValue(new Error("ECONNREFUSED"));
     const res = await POST(requestWithCookie(await createSessionToken("secret")));
     expect(res.status).toBe(502);
+  });
+
+  test("an empty JSON object keeps the old call with no body", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 202 }));
+    await POST(await loggedIn("{}"));
+    expect(fetchMock).toHaveBeenCalledWith("https://backup.example/trigger", {
+      method: "POST",
+      headers: { Authorization: "Bearer backup-secret" },
+      cache: "no-store",
+    });
+  });
+
+  test("forwards targets and mode as JSON", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ jobId: "abc123" }), { status: 202 }));
+    const res = await POST(await loggedIn(JSON.stringify({ targets: ["gl-uat", "gl-uat"], mode: "download" })));
+    expect(fetchMock).toHaveBeenCalledWith("https://backup.example/trigger", {
+      method: "POST",
+      headers: { Authorization: "Bearer backup-secret", "Content-Type": "application/json" },
+      body: JSON.stringify({ targets: ["gl-uat"], mode: "download" }),
+      cache: "no-store",
+    });
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ jobId: "abc123" });
+  });
+
+  test.each([
+    ["LCC to Discord", { targets: ["lcc-prod"], mode: "discord" }],
+    ["LCC mixed with a Discord target", { targets: ["gl-uat", "lcc-prod"], mode: "discord" }],
+    ["unknown target", { targets: ["gl-dev"], mode: "download" }],
+    ["empty targets", { targets: [], mode: "download" }],
+    ["targets not an array", { targets: "gl-uat", mode: "download" }],
+    ["unknown mode", { targets: ["gl-uat"], mode: "email" }],
+    ["mode without targets", { mode: "download" }],
+    ["targets without mode", { targets: ["gl-uat"] }],
+  ])("rejects %s with 400 and never calls the backup service", async (_name, body) => {
+    const res = await POST(await loggedIn(JSON.stringify(body)));
+    expect(res.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test.each(["not json", "null", "[]", "\"gl-uat\""])("rejects body %s with 400", async (body) => {
+    const res = await POST(await loggedIn(body));
+    expect(res.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("checks the session before validating the body", async () => {
+    const res = await POST(requestWithCookie(undefined, JSON.stringify({ targets: ["lcc-prod"], mode: "discord" })));
+    expect(res.status).toBe(401);
   });
 });

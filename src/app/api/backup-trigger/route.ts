@@ -1,39 +1,49 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { verifySessionToken } from "@/lib/session";
+import {
+  BACKUP_MODES,
+  BACKUP_TARGETS,
+  DOWNLOAD_ONLY_TARGETS,
+  forwardToBackupService,
+  rejectWithoutSession,
+} from "@/lib/backup-proxy";
 
-//! proxy.ts only gates /dashboard/*, so this route must check the session itself.
-async function forward(req: NextRequest, path: "/trigger" | "/status", method: "GET" | "POST") {
-  const expectedPass = process.env.DASHBOARD_PASSWORD;
-  const token = req.cookies.get("dashboard_session")?.value;
-  if (!expectedPass || !token || !(await verifySessionToken(token, expectedPass))) {
-    return NextResponse.json({ error: "Not logged in" }, { status: 401 });
-  }
+function badRequest(error: string) {
+  return NextResponse.json({ error }, { status: 400 });
+}
 
-  const baseUrl = process.env.BACKUP_TRIGGER_URL;
-  const secret = process.env.BACKUP_TRIGGER_SECRET;
-  if (!baseUrl || !secret) {
-    return NextResponse.json({ error: "Backup trigger is not configured" }, { status: 500 });
-  }
+export async function POST(req: NextRequest) {
+  const denied = await rejectWithoutSession(req);
+  if (denied) return denied;
 
+  const raw = await req.text().catch(() => "");
+  if (!raw.trim()) return forwardToBackupService("/trigger", "POST");
+
+  let body: unknown;
   try {
-    const r = await fetch(`${baseUrl}${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${secret}` },
-      cache: "no-store",
-    });
-    return NextResponse.json(await r.json().catch(() => ({})), { status: r.status });
-  } catch (error) {
-    return NextResponse.json(
-      { error: `Backup service unreachable: ${error instanceof Error ? error.message : "unknown error"}` },
-      { status: 502 },
-    );
+    body = JSON.parse(raw);
+  } catch {
+    return badRequest("Invalid JSON");
   }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return badRequest("Body must be a JSON object");
+
+  const { targets, mode } = body as { targets?: unknown; mode?: unknown };
+  if (targets === undefined && mode === undefined) return forwardToBackupService("/trigger", "POST");
+  if (targets === undefined || mode === undefined) return badRequest("Send both targets and mode, or neither");
+
+  if (!Array.isArray(targets) || targets.length === 0 || !targets.every((t) => BACKUP_TARGETS.includes(t))) {
+    return badRequest("Invalid target");
+  }
+  if (typeof mode !== "string" || !BACKUP_MODES.includes(mode)) return badRequest("Invalid mode");
+  const uniqueTargets = [...new Set(targets as string[])];
+  if (uniqueTargets.some((t) => DOWNLOAD_ONLY_TARGETS.includes(t)) && mode !== "download") {
+    return badRequest("LCC backups can only be downloaded");
+  }
+
+  return forwardToBackupService("/trigger", "POST", JSON.stringify({ targets: uniqueTargets, mode }));
 }
 
-export function POST(req: NextRequest) {
-  return forward(req, "/trigger", "POST");
-}
-
-export function GET(req: NextRequest) {
-  return forward(req, "/status", "GET");
+export async function GET(req: NextRequest) {
+  const denied = await rejectWithoutSession(req);
+  if (denied) return denied;
+  return forwardToBackupService("/status", "GET");
 }

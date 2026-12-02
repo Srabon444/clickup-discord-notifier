@@ -1,4 +1,5 @@
 import { supabaseServer } from "@/lib/supabase-server";
+import { BackupPanel } from "./backup-panel";
 import { LogoutButton } from "./logout-button";
 import { TriggerButtons } from "./trigger-buttons";
 
@@ -50,7 +51,10 @@ export default async function DashboardPage({
         <LogoutButton />
       </div>
 
-      <TriggerButtons />
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem 2rem" }}>
+        <TriggerButtons />
+        <BackupPanel />
+      </div>
 
       <form method="get" style={{ margin: "1rem 0" }}>
         <label>

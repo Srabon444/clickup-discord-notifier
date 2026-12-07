@@ -99,8 +99,18 @@ describe("backup-trigger route", () => {
   });
 
   test.each([
-    ["LCC to Discord", { targets: ["lcc-prod"], mode: "discord" }],
-    ["LCC mixed with a Discord target", { targets: ["gl-uat", "lcc-prod"], mode: "discord" }],
+    ["lcc-stg", "discord"],
+    ["lcc-prod", "discord"],
+    ["lcc-stg", "download"],
+    ["lcc-prod", "download"],
+  ])("forwards %s in %s mode", async (target, mode) => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ jobId: "abc123" }), { status: 202 }));
+    const res = await POST(await loggedIn(JSON.stringify({ targets: [target], mode })));
+    expect(fetchMock.mock.calls[0][1].body).toBe(JSON.stringify({ targets: [target], mode }));
+    expect(res.status).toBe(202);
+  });
+
+  test.each([
     ["unknown target", { targets: ["gl-dev"], mode: "download" }],
     ["empty targets", { targets: [], mode: "download" }],
     ["targets not an array", { targets: "gl-uat", mode: "download" }],
@@ -120,7 +130,7 @@ describe("backup-trigger route", () => {
   });
 
   test("checks the session before validating the body", async () => {
-    const res = await POST(requestWithCookie(undefined, JSON.stringify({ targets: ["lcc-prod"], mode: "discord" })));
+    const res = await POST(requestWithCookie(undefined, JSON.stringify({ targets: ["gl-dev"], mode: "discord" })));
     expect(res.status).toBe(401);
   });
 });

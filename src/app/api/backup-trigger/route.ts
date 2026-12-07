@@ -2,7 +2,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   BACKUP_MODES,
   BACKUP_TARGETS,
-  DOWNLOAD_ONLY_TARGETS,
   forwardToBackupService,
   rejectWithoutSession,
 } from "@/lib/backup-proxy";
@@ -34,12 +33,7 @@ export async function POST(req: NextRequest) {
     return badRequest("Invalid target");
   }
   if (typeof mode !== "string" || !BACKUP_MODES.includes(mode)) return badRequest("Invalid mode");
-  const uniqueTargets = [...new Set(targets as string[])];
-  if (uniqueTargets.some((t) => DOWNLOAD_ONLY_TARGETS.includes(t)) && mode !== "download") {
-    return badRequest("LCC backups can only be downloaded");
-  }
-
-  return forwardToBackupService("/trigger", "POST", JSON.stringify({ targets: uniqueTargets, mode }));
+  return forwardToBackupService("/trigger", "POST", JSON.stringify({ targets: [...new Set(targets as string[])], mode }));
 }
 
 export async function GET(req: NextRequest) {

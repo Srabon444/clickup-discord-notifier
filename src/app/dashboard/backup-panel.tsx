@@ -3,7 +3,7 @@
 import { Fragment, useState, type CSSProperties } from "react";
 
 type Mode = "discord" | "download";
-type Row = { id: string; label: string; productionName?: string; downloadOnly?: boolean };
+type Row = { id: string; label: string; productionName?: string };
 type RowState = { busy: boolean; ok?: boolean; msg?: string };
 type JobFile = { file?: string; size?: number; url?: string };
 type ApiBody = { error?: string; retryAfterSec?: number; jobId?: unknown; status?: string; files?: unknown; log?: unknown };
@@ -13,8 +13,8 @@ const ROWS: Row[] = [
   { id: "gl-stg", label: "GL Staging" },
   { id: "gl-uat", label: "GL UAT" },
   { id: "gl-prod", label: "GL Prod", productionName: "GL PRODUCTION" },
-  { id: "lcc-stg", label: "LCC Staging", downloadOnly: true },
-  { id: "lcc-prod", label: "LCC Prod", productionName: "LCC PRODUCTION", downloadOnly: true },
+  { id: "lcc-stg", label: "LCC Staging" },
+  { id: "lcc-prod", label: "LCC Prod", productionName: "LCC PRODUCTION" },
 ];
 
 const POLL_MS = 5000;
@@ -131,7 +131,6 @@ export function BackupPanel() {
   const update = (id: string, state: RowState) => setRows((prev) => ({ ...prev, [id]: state }));
 
   const run = async (row: Row, mode: Mode) => {
-    if (row.downloadOnly && mode === "discord") return;
     if (
       row.productionName &&
       !window.confirm(
@@ -237,20 +236,16 @@ export function BackupPanel() {
           return (
             <Fragment key={row.id}>
               <span>{row.label}</span>
-              {row.downloadOnly ? (
-                <span aria-hidden="true" />
-              ) : (
-                <button
-                  onClick={() => run(row, "discord")}
-                  disabled={busy}
-                  aria-label={`${row.label}: backup and send link to Discord`}
-                  style={buttonStyle("discord", busy)}
-                >
-                  <DatabaseIcon />
-                  <BellIcon />
-                  Send to Discord
-                </button>
-              )}
+              <button
+                onClick={() => run(row, "discord")}
+                disabled={busy}
+                aria-label={`${row.label}: backup and send link to Discord`}
+                style={buttonStyle("discord", busy)}
+              >
+                <DatabaseIcon />
+                <BellIcon />
+                Send to Discord
+              </button>
               <button
                 onClick={() => run(row, "download")}
                 disabled={busy}

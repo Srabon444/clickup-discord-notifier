@@ -2,7 +2,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import { verifySessionToken } from "@/lib/session";
 
 export const BACKUP_TARGETS: readonly string[] = ["kimly-stg", "gl-stg", "gl-uat", "gl-prod", "lcc-stg", "lcc-prod"];
-export const DOWNLOAD_ONLY_TARGETS: readonly string[] = ["lcc-stg", "lcc-prod"];
 export const BACKUP_MODES: readonly string[] = ["discord", "download"];
 
 export async function rejectWithoutSession(req: NextRequest): Promise<NextResponse | null> {

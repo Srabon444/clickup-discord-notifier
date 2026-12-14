@@ -1,4 +1,28 @@
-# ClickUp → Discord Notifier
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg">
+    <img src="assets/brand/logo-light.svg" alt="ClickUp Discord Notifier" width="465">
+  </picture>
+</p>
+
+<p align="center"><b>ClickUp task activity, posted to Discord as clean, color-coded notifications.</b></p>
+
+<p align="center">
+  <a href="https://github.com/Srabon444/clickup-discord-notifier/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Srabon444/clickup-discord-notifier/ci.yml?branch=main&style=flat-square&label=CI"></a>
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white">
+  <img alt="Supabase Postgres" src="https://img.shields.io/badge/Supabase-Postgres-3FCF8E?style=flat-square&logo=supabase&logoColor=white">
+  <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white">
+  <a href="https://clickup-discord-notifier.vercel.app"><img alt="hosted on Vercel" src="https://img.shields.io/badge/hosted%20on-Vercel-000000?style=flat-square&logo=vercel&logoColor=white"></a>
+</p>
+
+<p align="center">
+  <a href="https://clickup-discord-notifier.vercel.app/dashboard">Dashboard</a> ·
+  <a href="#what-it-does">What it does</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#stack">Stack</a> ·
+  <a href="#setup">Setup</a>
+</p>
 
 Self-hosted bridge that turns ClickUp task activity into clean, color-coded
 Discord notifications — no Zapier, no Make, no third-party automation
